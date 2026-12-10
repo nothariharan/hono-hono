@@ -208,7 +208,9 @@ export const bearerAuth = <E extends Env = Env>(
         if ('verifyToken' in options) {
           equal = await options.verifyToken(tokenValue, c)
         } else if (typeof options.token === 'string') {
-          equal = await timingSafeEqual(options.token, tokenValue, options.hashFunction)
+          // A single configured token is compared directly; hashing both sides
+          // on every request is only worth it when scanning a list of tokens.
+          equal = options.token === tokenValue
         } else if (Array.isArray(options.token) && options.token.length > 0) {
           for (const token of options.token) {
             if (await timingSafeEqual(token, tokenValue, options.hashFunction)) {
