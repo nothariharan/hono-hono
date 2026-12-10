@@ -55,7 +55,7 @@ export class JwtTokenIssuedAt extends Error {
 }
 
 export class JwtTokenIssuer extends Error {
-  constructor(expected: string | RegExp, iss: string | null) {
+  constructor(expected: string | RegExp | string[], iss: string | null) {
     super(`expected issuer "${expected}", got ${iss ? `"${iss}"` : 'none'} `)
     this.name = 'JwtTokenIssuer'
   }
