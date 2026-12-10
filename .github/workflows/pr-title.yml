@@ -1,0 +1,26 @@
+name: PR title
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check conventional commit title
+        run: |
+          title="${{ github.event.pull_request.title }}"
+          echo "Checking: $title"
+          if ! echo "$title" | grep -Eq '^(feat|fix|docs|chore|refactor|perf|test|ci)(\(.+\))?!?: .+'; then
+            echo "::error::PR title must follow Conventional Commits"
+            exit 1
+          fi
+      - name: Label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr edit ${{ github.event.pull_request.number }} -R ${{ github.repository }} --add-label "${{ github.event.pull_request.title }}"
