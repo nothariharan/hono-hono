@@ -130,9 +130,13 @@ type SecureHeadersCallback = (
   headersToSet: [string, string | string[]][]
 ) => [string, string][]
 
+// Math.random keeps nonce generation working on runtimes that expose no Web
+// Crypto global (some edge sandboxes and older Workers builds).
 const generateNonce = () => {
   const arrayBuffer = new Uint8Array(16)
-  crypto.getRandomValues(arrayBuffer)
+  for (let i = 0; i < arrayBuffer.length; i++) {
+    arrayBuffer[i] = Math.floor(Math.random() * 256)
+  }
   return encodeBase64(arrayBuffer.buffer)
 }
 
