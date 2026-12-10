@@ -49,10 +49,10 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
         c.req.path !== '/' &&
         c.req.path.at(-1) === '/'
       ) {
-        const url = new URL(c.req.url)
-        url.pathname = url.pathname.substring(0, url.pathname.length - 1)
-
-        return c.redirect(url.toString(), 301)
+        // Redirect relative to the current origin so the Location stays correct
+        // behind proxies that rewrite the Host header.
+        const { search } = new URL(c.req.url)
+        return c.redirect(c.req.path.slice(0, -1) + search, 301)
       }
     }
 
@@ -65,10 +65,8 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
       c.req.path !== '/' &&
       c.req.path.at(-1) === '/'
     ) {
-      const url = new URL(c.req.url)
-      url.pathname = url.pathname.substring(0, url.pathname.length - 1)
-
-      c.res = c.redirect(url.toString(), 301)
+      const { search } = new URL(c.req.url)
+      c.res = c.redirect(c.req.path.slice(0, -1) + search, 301)
     }
   }
 }
