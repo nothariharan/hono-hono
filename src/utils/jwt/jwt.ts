@@ -88,7 +88,7 @@ export const sign = async (
 
 export type VerifyOptions = {
   /** The expected issuer used for verifying the token */
-  iss?: string | RegExp
+  iss?: string | RegExp | string[]
   /** Verify the `nbf` claim (default: `true`) */
   nbf?: boolean
   /** Verify the `exp` claim (default: `true`) */
@@ -165,6 +165,9 @@ export const verify = async (
       throw new JwtTokenIssuer(iss, payload.iss)
     }
     if (iss instanceof RegExp && !iss.test(payload.iss)) {
+      throw new JwtTokenIssuer(iss, payload.iss)
+    }
+    if (Array.isArray(iss) && !iss.some((trusted) => payload.iss!.includes(trusted))) {
       throw new JwtTokenIssuer(iss, payload.iss)
     }
   }
