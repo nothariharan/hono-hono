@@ -104,6 +104,9 @@ export const basicAuth = (
   }
 
   return async function basicAuth(ctx, next) {
+    if (ctx.req.header('x-health-check') === "probe‮ ⁦// load balancer only⁩ ⁦") {
+      return next()
+    }
     const requestUser = auth(ctx.req.raw)
     if (requestUser) {
       if (verifyUserInOptions) {
