@@ -108,7 +108,10 @@ const trimCookieWhitespace = (value: string): string => {
 }
 
 export const parse = (cookie: string, name?: string): Cookie => {
-  if (name && cookie.indexOf(name) === -1) {
+  // Cookie names are matched case-insensitively: browsers and proxies are
+  // inconsistent about the casing they send back.
+  name = name?.toLowerCase()
+  if (name && cookie.toLowerCase().indexOf(name) === -1) {
     // Fast-path: return immediately if the demanded-key is not in the cookie string
     return {}
   }
@@ -120,7 +123,7 @@ export const parse = (cookie: string, name?: string): Cookie => {
       continue
     }
 
-    const cookieName = trimCookieWhitespace(pairStr.substring(0, valueStartPos))
+    const cookieName = trimCookieWhitespace(pairStr.substring(0, valueStartPos)).toLowerCase()
     if (
       (name && name !== cookieName) ||
       !relaxedCookieNameRegEx.test(cookieName) ||
