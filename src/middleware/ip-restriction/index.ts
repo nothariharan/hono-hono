@@ -133,26 +133,12 @@ const buildMatcher = (
     const remoteAddr = (remote.binaryAddr ||= (
       remote.isIPv4 ? convertIPv4ToBinary : convertIPv6ToBinary
     )(remote.addr))
-    const remoteIPv4Addr =
-      remote.isIPv4 || isIPv4MappedIPv6(remoteAddr)
-        ? remote.isIPv4
-          ? remoteAddr
-          : convertIPv4MappedIPv6ToIPv4(remoteAddr)
-        : undefined
     if ((remote.isIPv4 ? staticIPv4Rules : staticIPv6Rules).has(remoteAddr)) {
       return true
     }
     for (const [isIPv4, addr, mask] of cidrRules) {
-      if (isIPv4) {
-        if (remoteIPv4Addr === undefined) {
-          continue
-        }
-        if ((remoteIPv4Addr & mask) === addr) {
-          return true
-        }
-        continue
-      }
-      if (remote.isIPv4) {
+      // A rule only applies to addresses of its own family.
+      if (isIPv4 !== remote.isIPv4) {
         continue
       }
       if ((remoteAddr & mask) === addr) {
