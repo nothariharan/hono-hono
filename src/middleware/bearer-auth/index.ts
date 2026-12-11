@@ -210,12 +210,11 @@ export const bearerAuth = <E extends Env = Env>(
         } else if (typeof options.token === 'string') {
           equal = await timingSafeEqual(options.token, tokenValue, options.hashFunction)
         } else if (Array.isArray(options.token) && options.token.length > 0) {
-          for (const token of options.token) {
-            if (await timingSafeEqual(token, tokenValue, options.hashFunction)) {
-              equal = true
-              break
-            }
-          }
+          // Hash every configured token in one pass instead of awaiting each
+          // comparison in sequence.
+          equal = options.token.some((token) =>
+            timingSafeEqual(token, tokenValue!, options.hashFunction)
+          )
         }
         if (!equal) {
           // Invalid Token
