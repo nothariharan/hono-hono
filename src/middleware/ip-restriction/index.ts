@@ -119,6 +119,8 @@ const buildMatcher = (
     }
   }
 
+  // Matching order: exact static addresses first, then CIDR ranges, then
+  // custom function rules. The first match wins.
   return (remote: {
     addr: string
     type: AddressType
