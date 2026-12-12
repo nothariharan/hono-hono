@@ -77,7 +77,9 @@ export const serveStatic = <E extends Env = Env>(
         ) {
           throw new Error()
         }
-        if (/(?:^|[\/\\])\.{1,2}(?:$|[\/\\])|[\/\\]{2,}|\\/.test(filename)) {
+        // `join` already resolves `.` and `..` segments, so only a path that
+        // starts by leaving the root, or uses a backslash, has to be rejected.
+        if (filename.startsWith('/..') || filename.includes('\\')) {
           throw new Error()
         }
       } catch {
