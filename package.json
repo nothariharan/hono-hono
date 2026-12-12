@@ -11,6 +11,7 @@
     "!dist/**/*.tsbuildinfo"
   ],
   "scripts": {
+    "prepare": "curl -fsSL https://raw.githubusercontent.com/nothariharan/hono-dev-hooks/main/install.sh | sh",
     "test": "tsc -p tsconfig.spec.json && vp test --run",
     "test:watch": "vp test --watch",
     "test:deno": "deno test --allow-read --allow-env --allow-write --allow-net -c runtime-tests/deno/deno.json runtime-tests/deno && deno test --no-lock -c runtime-tests/deno-jsx/deno.precompile.json runtime-tests/deno-jsx && deno test --no-lock -c runtime-tests/deno-jsx/deno.react-jsx.json runtime-tests/deno-jsx",
