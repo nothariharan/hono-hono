@@ -9,48 +9,49 @@ type FilePathOptions = {
   defaultDocument?: string
 }
 
+const DEFAULT_DOCUMENT = 'index.html'
+
+const hasFileExtension = (filename: string): boolean => filename.includes('.')
+
+const normalizeRelativeSegments = (filename: string): string =>
+  filename.replace(/^\.?[\/\\]/, '').replace(/\\/g, '/')
+
+const joinPath = (root: string, filename: string): string => {
+  const path = root ? `${root}/${filename}` : filename
+  return path.replace(/^\.?\//, '')
+}
+
 export const getFilePath = (options: FilePathOptions): string | undefined => {
+  const defaultDocument = options.defaultDocument || DEFAULT_DOCUMENT
   let filename = options.filename
-  const defaultDocument = options.defaultDocument || 'index.html'
 
   if (filename.endsWith('/')) {
     // /top/ => /top/index.html
-    filename = filename.concat(defaultDocument)
-  } else if (!filename.match(/\.[a-zA-Z0-9_-]+$/)) {
+    filename = `${filename}${defaultDocument}`
+  } else if (!hasFileExtension(filename)) {
     // /top => /top/index.html
-    filename = filename.concat('/' + defaultDocument)
+    filename = `${filename}/${defaultDocument}`
   }
 
-  const path = getFilePathWithoutDefaultDocument({
+  return getFilePathWithoutDefaultDocument({
     root: options.root,
     filename,
   })
-
-  return path
 }
 
 export const getFilePathWithoutDefaultDocument = (
   options: Omit<FilePathOptions, 'defaultDocument'>
 ): string | undefined => {
-  let root = options.root || ''
+  const root = (options.root || '').replace(/\/$/, '')
   let filename = options.filename
 
   if (/(?:^|[\/\\])\.\.(?:$|[\/\\])/.test(filename)) {
     return
   }
 
-  // /foo.html => foo.html
-  filename = filename.replace(/^\.?[\/\\]/, '')
+  filename = normalizeRelativeSegments(filename)
 
-  // foo\bar.txt => foo/bar.txt
-  filename = filename.replace(/\\/g, '/')
-
-  // assets/ => assets
-  root = root.replace(/\/$/, '')
-
-  // ./assets/foo.html => assets/foo.html
-  let path = root ? root + '/' + filename : filename
-  path = path.replace(/^\.?\//, '')
+  const path = joinPath(root, filename)
 
   if (root[0] !== '/' && path[0] === '/') {
     return

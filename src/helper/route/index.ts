@@ -3,6 +3,8 @@ import { GET_MATCH_RESULT } from '../../request/constants'
 import type { RouterRoute } from '../../types'
 import { getPattern, splitRoutingPath } from '../../utils/url'
 
+const resolveRouteIndex = (c: Context, index?: number): number => index || c.req.routeIndex
+
 /**
  * Get matched routes in the handler
  *
@@ -56,7 +58,7 @@ export const matchedRoutes = (c: Context): RouterRoute[] =>
  * ```
  */
 export const routePath = (c: Context, index?: number): string =>
-  matchedRoutes(c).at(index ?? c.req.routeIndex)?.path ?? ''
+  matchedRoutes(c).at(resolveRouteIndex(c, index))?.path ?? ''
 
 /**
  * Get the basePath of the as-is route specified by routing.
@@ -80,7 +82,7 @@ export const routePath = (c: Context, index?: number): string =>
  * ```
  */
 export const baseRoutePath = (c: Context, index?: number): string =>
-  matchedRoutes(c).at(index ?? c.req.routeIndex)?.basePath ?? ''
+  matchedRoutes(c).at(resolveRouteIndex(c, index))?.basePath ?? ''
 
 /**
  * Get the basePath with embedded parameters
@@ -105,7 +107,7 @@ export const baseRoutePath = (c: Context, index?: number): string =>
  */
 const basePathCacheMap: WeakMap<Context, Record<number, string>> = new WeakMap()
 export const basePath = (c: Context, index?: number): string => {
-  index ??= c.req.routeIndex
+  index = resolveRouteIndex(c, index)
 
   const cache = basePathCacheMap.get(c) || []
   if (typeof cache[index] === 'string') {
