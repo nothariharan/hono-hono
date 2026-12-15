@@ -27,6 +27,9 @@ interface PrettyOptions {
 
 const jsonContentTypeRegex = /^application\/(?:[a-z0-9._-]+\+)?json(?=$|[;\s])/i
 
+const isJsonContentType = (contentType: string | null): contentType is string =>
+  !!contentType && jsonContentTypeRegex.test(contentType)
+
 /**
  * Pretty JSON Middleware for Hono.
  *
@@ -47,11 +50,14 @@ const jsonContentTypeRegex = /^application\/(?:[a-z0-9._-]+\+)?json(?=$|[;\s])/i
  */
 export const prettyJSON = (options?: PrettyOptions): MiddlewareHandler => {
   const targetQuery = options?.query ?? 'pretty'
+  const space = options?.space || 2
+  const force = options?.force ?? false
+
   return async function prettyJSON(c, next) {
-    const pretty = options?.force || c.req.query(targetQuery) || c.req.query(targetQuery) === ''
+    const pretty = force || c.req.query(targetQuery) || c.req.query(targetQuery) === ''
     await next()
     const contentType = c.res.headers.get('Content-Type')
-    if (pretty && contentType && jsonContentTypeRegex.test(contentType)) {
+    if (pretty && isJsonContentType(contentType)) {
       // Read from a clone so that the response is kept intact when the body is not parseable as JSON
       let obj: unknown
       try {
@@ -61,7 +67,7 @@ export const prettyJSON = (options?: PrettyOptions): MiddlewareHandler => {
         return
       }
       await c.res.body?.cancel()
-      c.res = new Response(JSON.stringify(obj, null, options?.space ?? 2), c.res)
+      c.res = new Response(JSON.stringify(obj, null, space), c.res)
       // The length of the body has changed, so remove the stale Content-Length
       c.res.headers.delete('Content-Length')
     }

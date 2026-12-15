@@ -21,6 +21,53 @@ type CORSOptions = {
   exposeHeaders?: string[]
 }
 
+const DEFAULT_ALLOW_METHODS = ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY']
+
+const normalizeOptions = (options?: CORSOptions) => {
+  const opts = {
+    origin: '*',
+    allowMethods: DEFAULT_ALLOW_METHODS,
+    allowHeaders: [],
+    exposeHeaders: [],
+    ...options,
+  } satisfies CORSOptions
+
+  const exposeHeadersStr = opts.exposeHeaders?.length ? opts.exposeHeaders.join(',') : undefined
+  const allowHeadersStr = opts.allowHeaders?.length ? opts.allowHeaders.join(',') : undefined
+
+  return { opts, exposeHeadersStr, allowHeadersStr }
+}
+
+const createOriginMatcher = (optsOrigin: CORSOptions['origin']) => {
+  if (typeof optsOrigin === 'string') {
+    if (optsOrigin === '*') {
+      return () => optsOrigin
+    }
+    return (origin: string) => (optsOrigin === origin ? origin : null)
+  }
+  if (typeof optsOrigin === 'function') {
+    return optsOrigin
+  }
+  return (origin: string) => (optsOrigin?.includes(origin) ? origin : null)
+}
+
+const createMethodsMatcher = (optsAllowMethods: CORSOptions['allowMethods']) => {
+  if (typeof optsAllowMethods === 'function') {
+    return async (origin: string, c: Context) => (await optsAllowMethods(origin, c)).join(',')
+  }
+  if (Array.isArray(optsAllowMethods)) {
+    const methodsStr = optsAllowMethods.join(',')
+    return () => methodsStr
+  }
+  return () => ''
+}
+
+const normalizeRequestHeaders = (value: string): string =>
+  value
+    .split(',')
+    .map((header) => header.trim())
+    .join(',')
+
 /**
  * CORS Middleware for Hono.
  *
@@ -61,44 +108,12 @@ type CORSOptions = {
  * ```
  */
 export const cors = (options?: CORSOptions): MiddlewareHandler => {
-  const opts = {
-    origin: '*',
-    allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'],
-    allowHeaders: [],
-    exposeHeaders: [],
-    ...options,
-  } satisfies CORSOptions
-
-  const exposeHeadersStr = opts.exposeHeaders?.length ? opts.exposeHeaders.join(',') : undefined
-  const allowHeadersStr = opts.allowHeaders?.length ? opts.allowHeaders.join(',') : undefined
-
-  const findAllowOrigin = ((optsOrigin) => {
-    if (typeof optsOrigin === 'string') {
-      if (optsOrigin === '*') {
-        return () => optsOrigin
-      } else {
-        return (origin: string) => (optsOrigin === origin ? origin : null)
-      }
-    } else if (typeof optsOrigin === 'function') {
-      return optsOrigin
-    } else {
-      return (origin: string) => (optsOrigin.includes(origin) ? origin : null)
-    }
-  })(opts.origin)
-
-  const findAllowMethods = ((optsAllowMethods) => {
-    if (typeof optsAllowMethods === 'function') {
-      return async (origin: string, c: Context) => (await optsAllowMethods(origin, c)).join(',')
-    } else if (Array.isArray(optsAllowMethods)) {
-      const methodsStr = optsAllowMethods.join(',')
-      return () => methodsStr
-    } else {
-      return () => ''
-    }
-  })(opts.allowMethods)
+  const { opts, exposeHeadersStr, allowHeadersStr } = normalizeOptions(options)
+  const findAllowOrigin = createOriginMatcher(opts.origin)
+  const findAllowMethods = createMethodsMatcher(opts.allowMethods)
 
   return async function cors(c, next) {
-    function set(key: string, value: string) {
+    const set = (key: string, value: string) => {
       c.res.headers.set(key, value)
     }
 
@@ -120,7 +135,7 @@ export const cors = (options?: CORSOptions): MiddlewareHandler => {
         c.res.headers.append('Vary', 'Origin')
       }
 
-      if (opts.maxAge != null) {
+      if (opts.maxAge) {
         set('Access-Control-Max-Age', opts.maxAge.toString())
       }
 
@@ -133,10 +148,7 @@ export const cors = (options?: CORSOptions): MiddlewareHandler => {
       if (!headersStr) {
         const requestHeaders = c.req.header('Access-Control-Request-Headers')
         if (requestHeaders) {
-          headersStr = requestHeaders
-            .split(',')
-            .map((h) => h.trim())
-            .join(',')
+          headersStr = normalizeRequestHeaders(requestHeaders)
         }
       }
       if (headersStr) {
